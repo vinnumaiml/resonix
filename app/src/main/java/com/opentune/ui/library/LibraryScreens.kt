@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
@@ -48,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -154,7 +156,13 @@ fun LocalMusicScreen(contentPadding: PaddingValues, actions: SongActions, onBack
 
 /** Ranked listening summaries; all figures come from recorded listens on this device. */
 @Composable
-fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onBack: () -> Unit, onOpenWrapped: () -> Unit = {}) {
+fun ReplayScreen(
+    contentPadding: PaddingValues,
+    actions: SongActions,
+    onBack: () -> Unit,
+    onOpenWrapped: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
+) {
     val records by History.records.collectAsState()
     val account by com.opentune.data.account.AccountStore.account.collectAsState()
     var range by rememberSaveable { mutableStateOf(ReplayRange.YEAR) }
@@ -178,6 +186,21 @@ fun ReplayScreen(contentPadding: PaddingValues, actions: SongActions, onBack: ()
             })
             Text(range.heading(), Modifier.padding(horizontal = 24.dp),
                 style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(onClick = onOpenInsights).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Insights, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Live Insights Dashboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Streaks, 24h heatmap and listening clock", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
         item {
             // Weekly, Monthly, Yearly, Lifetime, the chosen one on a light pill.

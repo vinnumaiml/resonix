@@ -32,6 +32,26 @@ import com.opentune.ui.theme.OpenTuneTheme
 import com.opentune.ui.theme.rememberArtworkSeed
 
 class MainActivity : ComponentActivity() {
+    private val inPip = androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip.value = isInPictureInPictureMode
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val isPlaying = com.opentune.playback.PlayerConnection.isPlaying.value
+            if (isPlaying) {
+                val params = android.app.PictureInPictureParams.Builder()
+                    .setAspectRatio(android.util.Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            }
+        }
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.opentune.ui.theme.AppLanguages.wrap(newBase))
     }
@@ -63,6 +83,11 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val vm: PlayerViewModel = viewModel()
+            val isPip by inPip
+            if (isPip) {
+                com.opentune.ui.player.PipPlayerView(vm)
+                return@setContent
+            }
             val theme by AppSettings.theme.collectAsState()
             val ui by AppSettings.ui.collectAsState()
             // Battery saver holds the screen at 60 Hz while OpenTune is open; otherwise as chosen.

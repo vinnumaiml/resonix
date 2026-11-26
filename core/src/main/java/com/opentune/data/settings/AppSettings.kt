@@ -179,6 +179,10 @@ data class SoundSettings(
     val eightD: EightD = EightD.OFF,
     /** The sound travelling all round the listener, above and below too; takes over from [eightD]. */
     val space: Space3DSpeed = Space3DSpeed.OFF,
+    /** Real-time vocal cut / karaoke mode. */
+    val karaoke: Boolean = false,
+    /** Strength of vocal suppression (0f = minimal, 1f = full cut). */
+    val karaokeStrength: Float = 0.85f,
 ) {
     val isDefault: Boolean get() = this == SoundSettings()
 }
@@ -212,6 +216,7 @@ enum class RemixPreset(val label: String, val sound: SoundSettings) {
     BASS_BOOSTED("Bass boosted", SoundSettings(bassBoost = 800)),
     EIGHT_D("8D", SoundSettings(eightD = EightD.MEDIUM)),
     SPACE_3D("3D", SoundSettings(space = Space3DSpeed.MEDIUM)),
+    KARAOKE("Karaoke", SoundSettings(karaoke = true)),
     ;
 
     companion object {
@@ -818,6 +823,8 @@ data class LyricsSettings(
     val offsets: Map<String, Long> = emptyMap(),
     /** A line in Latin letters under each one in another script. */
     val romanize: Boolean = true,
+    /** Bilingual translated line under each lyric line. */
+    val translate: Boolean = false,
     /** Per-song source picked from the player's "Lyrics source"; the others aren't asked first. */
     val chosen: Map<String, LyricsSource> = emptyMap(),
 ) {

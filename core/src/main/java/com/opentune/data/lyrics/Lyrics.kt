@@ -29,6 +29,8 @@ data class LyricLine(
      * downloaded lyrics like the rest of the line.
      */
     val rtl: Boolean? = null,
+    /** Bilingual translation or pronunciation text. */
+    val translation: String? = null,
 )
 
 /** Whether [line] reads right to left: as its source says, else by its first letter with a direction. */

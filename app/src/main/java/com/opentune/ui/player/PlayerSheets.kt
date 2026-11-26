@@ -108,6 +108,20 @@ fun RemixSheet(onDismiss: () -> Unit) {
                 AppSettings.updateSound { it.copy(bassBoost = (v * 1000).roundToInt()) }
             }
 
+            Text("Karaoke / Vocal Cut", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+            Text("Attenuates center-channel vocals in real time so you can sing along with lyrics.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Enable Karaoke mode", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(sound.karaoke, onCheckedChange = { on ->
+                    AppSettings.updateSound { it.copy(karaoke = on) }
+                })
+            }
+            if (sound.karaoke) {
+                ValueSlider("Vocal cut strength", sound.karaokeStrength, 0.4f..1f, format = { "${(it * 100).roundToInt()}%" }) { v ->
+                    AppSettings.updateSound { it.copy(karaokeStrength = v) }
+                }
+            }
+
             Text("8D audio", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
             Text("The sound circles slowly around your head. Best on headphones.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

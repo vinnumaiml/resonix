@@ -345,6 +345,7 @@ fun PlayerLayout(
         if (flight.toSmall) flight.progress else 1f - flight.progress
     } else listsShown.value
     var showRemix by remember { mutableStateOf(false) }
+    var showCarMode by remember { mutableStateOf(false) }
     var showCast by remember { mutableStateOf(false) }
     var showOutput by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -381,7 +382,7 @@ fun PlayerLayout(
     val artworkMotion = com.opentune.ui.components.rememberArtworkMotion(state.isPlaying && state.ui.movingCover && !state.ui.reduceAnimation)
     val focusable = state.ui.lyricsFocus && pane == Pane.LYRICS && state.isPlaying &&
             ((state.lyrics as? LyricsState.Found)?.lyrics is com.opentune.data.lyrics.Lyrics.Synced)
-    val sheetOpen = showMenu || showRemix || showSleep || showCast || showOffset || showLyricsSource || showDetails || showSignal
+    val sheetOpen = showMenu || showRemix || showSleep || showCast || showOffset || showLyricsSource || showDetails || showSignal || showCarMode
     LaunchedEffect(touchedAt, focusable, sheetOpen) {
         // A sheet opening or closing leaves the controls as they are, the tap that opened
         // it included: bringing them back resized the lyrics under the sheet as it slid
@@ -1219,7 +1220,15 @@ fun PlayerLayout(
                             if (pane != Pane.LYRICS && state.ui.lyricsPreview && !(pane == Pane.COVER && style == PlayerStyle.LYRICS_FIRST)) {
                                 LyricPreview(state.lyrics, lyricsPosition, onOpen = { toggle(Pane.LYRICS) }, Modifier.padding(top = 4.dp), plain = apple)
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(4.dp))
+                            AudioSpectrumVisualizer(
+                                playing = state.isPlaying,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(24.dp)
+                                    .padding(horizontal = 8.dp),
+                            )
+                            Spacer(Modifier.height(4.dp))
                             // The line at a point of the song, for the bubble shown while the bar is dragged.
                             val lyricAt: ((Long) -> String?)? = if (state.ui.lyricScrubPreview && synced != null) {
                                 { ms -> synced.lines.lastOrNull { it.startMs <= ms + offsetMs }?.text?.takeIf { it.isNotBlank() } }
@@ -1470,6 +1479,7 @@ fun PlayerLayout(
                     }
                     MenuRow(Icons.Rounded.Equalizer, "Equalizer") { close(); actions.openEqualizer() }
                     MenuRow(Icons.Rounded.GraphicEq, "Remix") { close(); showRemix = true }
+                    MenuRow(Icons.Rounded.DirectionsCar, "Car Mode") { close(); showCarMode = true }
                 },
                 end = { close ->
                     MenuRow(Icons.Rounded.BugReport, "Copy log") {
@@ -1487,6 +1497,7 @@ fun PlayerLayout(
         if (showLyricsSource) LyricsSourceDialog(current, state.durationMs, onDismiss = { showLyricsSource = false })
         if (showDetails) TrackDetailsDialog(current, state.durationMs, onDismiss = { showDetails = false })
         if (showSignal) SignalPathDialog(state.audioFormat, onDismiss = { showSignal = false }, song = current)
+        if (showCarMode) com.opentune.ui.car.CarModeScreen(vm, onExit = { showCarMode = false })
     }
 }
 

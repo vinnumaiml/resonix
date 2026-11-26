@@ -370,7 +370,7 @@ class PlaybackService : MediaLibraryService() {
                 if (bp is BitPerfectUsb.Status.Active) {
                     DspParams(outputGainDb = audioManager?.let(BitPerfectUsb::softwareGainDb) ?: 0f)
                 } else {
-                    DspParams(eq, sound.bassBoost, pb.spatialAudio, pb.clarity, eightDPeriod = sound.eightD.periodSeconds, spacePeriod = sound.space.periodSeconds)
+                    DspParams(eq, sound.bassBoost, pb.spatialAudio, pb.clarity, eightDPeriod = sound.eightD.periodSeconds, spacePeriod = sound.space.periodSeconds, karaoke = sound.karaoke, karaokeStrength = sound.karaokeStrength)
                 }
             }.distinctUntilChanged().collect { dsp.params = it; bridgeDsp.params = it; tailDsp.params = it }
         }
@@ -2258,7 +2258,30 @@ class PlaybackService : MediaLibraryService() {
             }
             // One at a time: these compete with the playing track for bandwidth.
             for (id in ids) {
-                runCatching { StreamResolver.resolve(id) }
+                runCatching {
+                    val streamUrl = StreamResolver.resolve(id)
+                    // Smart Predictive Pre-Caching: pre-fetch opening audio chunk into disk cache
+                    val cache = AudioCache.get(this@PlaybackService)
+                    val key = id
+                    val cachedBytes = runCatching { cache.getCachedBytes(key, 0, 256 * 1024) }.getOrDefault(0L)
+                    if (cachedBytes < 128 * 1024 && streamUrl.isNotBlank()) {
+                        val client = com.opentune.data.Http.client
+                        val req = okhttp3.Request.Builder()
+                            .url(streamUrl)
+                            .header("Range", "bytes=0-196607")
+                        StreamResolver.mediaHeadersFor(streamUrl).forEach { (k, v) -> req.header(k, v) }
+                        client.newCall(req.build()).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                val bodyBytes = resp.body?.bytes()
+                                if (bodyBytes != null && bodyBytes.isNotEmpty()) {
+                                    val out = cache.startFile(key, 0, bodyBytes.size.toLong())
+                                    out.write(bodyBytes)
+                                    cache.commitFile(out)
+                                }
+                            }
+                        }
+                    }
+                }
                     .onFailure { e ->
                         if (e is CancellationException) throw e
                         Log.w(TAG, "Warm-up for $id failed: ${e.message}")
@@ -2948,7 +2971,7 @@ class PlaybackService : MediaLibraryService() {
         const val DISCORD_SETTLE_MS = 800L
 
         /** Tracks ahead of the current one whose stream URLs are resolved early. */
-        const val WARM_AHEAD = 2
+        const val WARM_AHEAD = 5
 
         /** A little under StreamResolver's 20-minute URL lifetime. */
         const val WARM_TTL_MS = 15 * 60 * 1000L

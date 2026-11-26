@@ -339,7 +339,7 @@ object ShareCard {
         c.restore()
     }
 
-    private const val BRAND = "OpenTune"
+    private const val BRAND = "Resonix"
     // Where the mark sits in the icon's 108-unit square.
     private const val MARK_LEFT = 27.8f
     private const val MARK_RIGHT = 80.3f

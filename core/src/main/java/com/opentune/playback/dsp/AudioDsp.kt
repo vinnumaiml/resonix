@@ -159,6 +159,9 @@ data class DspParams(
     val eightDPeriod: Float = 0f,
     /** Seconds for one turn of 3D sound ([Space3D]), which takes over from 8D; 0 is off. */
     val spacePeriod: Float = 0f,
+    /** Real-time vocal cut / karaoke mode. */
+    val karaoke: Boolean = false,
+    val karaokeStrength: Float = 0.85f,
 ) {
     private val eqActive: Boolean
         get() = equalizer.enabled && (
@@ -169,7 +172,7 @@ data class DspParams(
     /** The headphone correction from AutoEq, when one is chosen; independent of [eqActive]. */
     private val headphone get() = equalizer.headphone?.takeIf { it.filters.isNotEmpty() }
 
-    val isNeutral: Boolean get() = !eqActive && headphone == null && bassBoost == 0 && !spatial && !clarity && outputGainDb == 0f && eightDPeriod <= 0f && spacePeriod <= 0f
+    val isNeutral: Boolean get() = !eqActive && headphone == null && bassBoost == 0 && !spatial && !clarity && outputGainDb == 0f && eightDPeriod <= 0f && spacePeriod <= 0f && !karaoke
 
     /**
      * Whether anything in the chain can push a sample past full scale. Only
@@ -177,7 +180,7 @@ data class DspParams(
      * mastered.
      */
     val canBoost: Boolean
-        get() = spatial || clarity || bassBoost > 0 || eightDPeriod > 0f || spacePeriod > 0f || headphone?.filters?.any { it.gainDb > 0 } == true || (eqActive && (
+        get() = spatial || clarity || karaoke || bassBoost > 0 || eightDPeriod > 0f || spacePeriod > 0f || headphone?.filters?.any { it.gainDb > 0 } == true || (eqActive && (
             equalizer.preampDb > 0 || equalizer.bassDb > 0 || equalizer.trebleDb > 0 || equalizer.bands.any { it > 0 }
             ))
 
@@ -452,6 +455,14 @@ class DspAudioProcessor : BaseAudioProcessor() {
             frame[c] = x.toFloat()
         }
         if (channels == 2) {
+            if (p.karaoke) {
+                // Real-time vocal cut: center-channel attenuation preserving stereo field
+                val mid = (frame[0] + frame[1]) * 0.5f
+                val side = (frame[0] - frame[1]) * 0.5f
+                val cutMid = mid * (1f - p.karaokeStrength.coerceIn(0f, 1f))
+                frame[0] = (cutMid + side) * 1.15f
+                frame[1] = (cutMid - side) * 1.15f
+            }
             if (p.spatial) {
                 val mid = (frame[0] + frame[1]) * 0.5f
                 val side = (frame[0] - frame[1]) * 0.5f * SPATIAL_WIDTH

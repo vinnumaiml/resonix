@@ -91,7 +91,7 @@ object ReplayCard {
     const val TOP = 5
     const val ALBUMS = 3
     const val GENRES = 6
-    const val FOOTER = "Counted on this phone with OpenTune"
+    const val FOOTER = "Counted on this phone with Resonix"
     private const val TAG = "ReplayCard"
     private const val IMAGE_WAIT_MS = 6_000L
     private const val PHOTO_WAIT_MS = 3_000L
@@ -271,13 +271,13 @@ object ReplayCard {
             c.drawText(content.title, margin, 150f, titlePaint)
             val line = listOfNotNull(content.name, com.opentune.ui.theme.tr(content.period)).joinToString(" · ").uppercase()
             val brandPaint = text(32f, white, bold)
-            val brandW = brandPaint.measureText("OpenTune")
+            val brandW = brandPaint.measureText("Resonix")
             val logo = 46f
             c.drawText(fit(line, eyebrow(1f), inner - brandW - logo - 40f), margin, 204f, eyebrow(1f))
 
             // The name and mark, small, at the top right, level with the title.
             val right = w - margin
-            c.drawText("OpenTune", right - brandW, 140f, brandPaint)
+            c.drawText("Resonix", right - brandW, 140f, brandPaint)
             val logoTop = 140f - 11f - logo / 2f
             images.logo?.let { c.drawBitmap(it, null, RectF(right - brandW - logo - 10f, logoTop, right - brandW - 10f, logoTop + logo), image) }
         }

@@ -198,6 +198,13 @@ fun LyricsView(
                             AppSettings.updateLyrics { it.copy(romanize = !it.romanize) }
                         }
                     }
+                    if (found is Lyrics.Synced) {
+                        val translateOn = AppSettings.lyrics.collectAsState().value.translate
+                        LyricActionButton(Icons.Rounded.Subtitles, if (translateOn) "Hide translation" else "Translate lyrics", active = translateOn) {
+                            haptics.tick()
+                            AppSettings.updateLyrics { it.copy(translate = !it.translate) }
+                        }
+                    }
                     if (shareSong != null) {
                         // Lines with words in them (synced lyrics carry empty ones for the gaps), with
                         // their start times so the sheet can open on the line being sung.
@@ -391,6 +398,13 @@ private fun SyncedLyrics(
             com.opentune.data.lyrics.JapaneseReadings.lines(texts)?.let { read -> value = read.mapIndexed { i, r -> r ?: value.getOrNull(i) } }
         }
     }
+    val translate = AppSettings.lyrics.collectAsState().value.translate
+    val translations by androidx.compose.runtime.produceState<List<String?>>(emptyList(), lines, translate) {
+        if (!translate) { value = emptyList(); return@produceState }
+        val texts = lines.map { it.text }
+        val cacheKey = lines.firstOrNull()?.text.hashCode().toString()
+        value = com.opentune.data.lyrics.LyricsTranslator.translateLines(cacheKey, texts)
+    }
     // Two singers trade lines: the second voice's sit on the other side.
     val duet = remember(lines) { lines.any { it.voice == VOICE_SECOND } }
     // A clock steered by the player's readings: it never moves the words back
@@ -517,6 +531,7 @@ private fun SyncedLyrics(
                             blurEnabled = blur && following,
                             position = clock,
                             romanized = romanized.getOrNull(i),
+                            translation = translations.getOrNull(i),
                             duet = duet,
                             selected = if (selecting) picked == true else null,
                             onClick = {
@@ -802,6 +817,7 @@ internal fun LyricLineView(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     romanized: String? = null,
+    translation: String? = null,
     duet: Boolean = false,
     /** While lines are being picked to share: whether this one is. Null otherwise. */
     selected: Boolean? = null,
@@ -973,6 +989,14 @@ internal fun LyricLineView(
                 style = base.copy(fontSize = base.fontSize * 0.5f, lineHeight = base.lineHeight * 0.55f, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                 color = (if (isActive) bright else dim).copy(alpha = if (isActive) 0.75f else 0.3f),
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        }
+        (translation ?: line.translation)?.let {
+            Text(
+                it,
+                style = base.copy(fontSize = base.fontSize * 0.52f, lineHeight = base.lineHeight * 0.56f, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+                color = (if (isActive) bright else dim).copy(alpha = if (isActive) 0.85f else 0.35f),
+                modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
             )
         }
     }
